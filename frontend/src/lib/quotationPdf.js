@@ -443,7 +443,7 @@ export const createQuotationPdf = async (quote, options = {}) => {
     }
     const titleX = logoData ? inner + 26 : inner + 3;
     setText(15, "bold", [255, 255, 255], "times");
-    doc.text(company.name, titleX, 20.5);
+    doc.text(COMPANY.name, titleX, 20.5);
     setText(6.2, "normal", [226, 216, 207]);
     doc.text(company.address, titleX, 26);
     doc.text(`GSTIN ${company.gstin}   |   WhatsApp ${company.whatsapp}`, titleX, 30.5);
@@ -467,7 +467,7 @@ export const createQuotationPdf = async (quote, options = {}) => {
   const drawContinuationHeader = () => {
     fillRect(margin, margin, pageWidth - margin * 2, 18, NIGHT);
     setText(10.5, "bold", [255, 255, 255], "times");
-    doc.text(company.name, inner + 2, 20);
+    doc.text(COMPANY.name, inner + 2, 20);
     setText(7, "bold", GOLD);
     doc.text(`${quote.quote_number}  |  Continued`, pageWidth - inner - 2, 20, { align: "right" });
   };
