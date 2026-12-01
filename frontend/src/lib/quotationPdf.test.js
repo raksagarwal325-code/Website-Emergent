@@ -395,3 +395,26 @@ test.each([1,5,10,20,27])("generates an actual PDF for %i items", async count =>
   for(let i=1;i<=doc.getNumberOfPages();i++) expect(raw).toContain("Page "+i+" of "+doc.getNumberOfPages());
   if(process.env.QUOTATION_SAMPLE_DIR) fs.writeFileSync(path.join(process.env.QUOTATION_SAMPLE_DIR,"sample-"+count+".pdf"),bytes);
 });
+
+
+test.each(["no_tax", "gst"])("retains brand and selected beneficiary independently in %s PDFs", async taxMode => {
+  const sampleItems = Array.from({ length: 20 }, (_, i) => ({
+    name: "Sample wall light", line_id: "brand-" + i, quantity: 1, unit_price: 1000, line_total: 1000,
+  }));
+  const taxAmount = taxMode === "gst" ? 3600 : 0;
+  const { doc } = await createQuotationPdf({
+    quote_number: "SGE-BRAND-TEST", created_at: "2026-12-01",
+    customer_name: "Sample Client", items: sampleItems,
+    subtotal: 20000, discount: 0, shipping: 0, tax_mode: taxMode,
+    tax_rate: taxMode === "gst" ? 18 : 0, tax_amount: taxAmount, total: 20000 + taxAmount,
+    business: { name: "Sample Beneficiary", accountNumber: "TEST-ACCOUNT", signatory: "Sample Signatory" },
+  }, { logoDataUrl: null, signatureDataUrl: null, stampDataUrl: null });
+  const pages = doc.internal.pages.slice(1).map(page => page.join("\n"));
+  expect(pages.length).toBeGreaterThan(1);
+  expect(pages.every(page => page.includes("SAMRAT GLASS EMPORIUM"))).toBe(true);
+  const raw = pages.join("\n");
+  expect(raw.match(/Sample Beneficiary/g)).toHaveLength(1);
+  expect(raw).toContain("TEST-ACCOUNT");
+  expect(raw).toContain("Sample Signatory");
+  expect(raw.includes("All prices quoted are exclusive of GST.")).toBe(taxMode === "no_tax");
+});
