@@ -574,7 +574,12 @@ export const createQuotationPdf = async (quote, options = {}) => {
   const gst = summaryRows.find(row => row.label.startsWith("GST ("));
   setText(7, "bold", INK);
   const words = doc.splitTextToSize("AMOUNT IN WORDS: " + quotationAmountInWords(quote.total), usable - 4);
-  const totalsHeight = 3 + extras.length * 5 + 17 + 3 + words.length * 3.2;
+  setText(7, "normal", INK);
+  const gstDisclaimer = quote.tax_mode === "no_tax"
+    ? doc.splitTextToSize("All prices quoted are exclusive of GST. Applicable GST shall be charged additionally as per prevailing statutory provisions. This quotation is not a tax invoice.", usable - 4)
+    : [];
+  const disclaimerHeight = gstDisclaimer.length ? 2 + gstDisclaimer.length * 3.5 : 0;
+  const totalsHeight = 3 + extras.length * 5 + 17 + 3 + words.length * 3.2 + disclaimerHeight;
   ensureRoom(totalsHeight + 2);
   y += 3;
   extras.forEach(row => {
@@ -597,6 +602,11 @@ export const createQuotationPdf = async (quote, options = {}) => {
   y += 20;
   setText(7,"bold",INK);
   words.forEach(wordLine => { doc.text(wordLine,inner+2,y+2.5); y += 3.2; });
+  if (gstDisclaimer.length) {
+    y += 2;
+    setText(7, "normal", INK);
+    gstDisclaimer.forEach(disclaimerLine => { doc.text(disclaimerLine, inner + 2, y + 2.5); y += 3.5; });
+  }
   y += 4;
 
   // The bank and signature panel remains together; terms flow independently at readable size.
