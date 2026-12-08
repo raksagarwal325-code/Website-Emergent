@@ -193,6 +193,29 @@ def test_default_search_ranks_exact_sku_before_description_match():
         _run_mongo(f'db.products.deleteMany({{id:{{$in:["{exact_id}","{description_id}"]}}}});')
 
 
+def test_compact_sku_ranks_the_published_product_before_text_matches():
+    suffix = str(uuid.uuid4().int)[:12]
+    query = f"tl{suffix}"
+    exact_id = f"TEST_sku_{suffix}"
+    text_id = f"TEST_sku_text_{suffix}"
+    draft_id = f"TEST_sku_draft_{suffix}"
+    _run_mongo(
+        f'db.products.insertMany(['
+        f'{{id:"{exact_id}", name:"Exact SKU Test", sku:"SGE-TL-{suffix}",'
+        f' category:"Table Lamp", status:"published", created_at:"2024-01-01T00:00:00Z"}},'
+        f'{{id:"{text_id}", name:"Text Match", sku:"OTHER-{suffix}", description:"Reference {query}",'
+        f' category:"Table Lamp", status:"published", created_at:"2026-01-01T00:00:00Z"}},'
+        f'{{id:"{draft_id}", name:"Draft SKU Test", sku:"TL-{suffix}",'
+        f' category:"Table Lamp", status:"draft", created_at:"2026-02-01T00:00:00Z"}}]);'
+    )
+    try:
+        response = requests.get(f"{API}/products", params={"q": query, "limit": 48}, timeout=30)
+        assert response.status_code == 200
+        assert [item["id"] for item in response.json()["items"]] == [exact_id, text_id]
+    finally:
+        _run_mongo(f'db.products.deleteMany({{id:{{$in:["{exact_id}","{text_id}","{draft_id}"]}}}});')
+
+
 def test_price_range_filter():
     # Ask for a very tight price band around 0 — every 0-priced product should surface.
     r = requests.get(f"{API}/products", params={"max_price": 0, "limit": 48}, timeout=30).json()

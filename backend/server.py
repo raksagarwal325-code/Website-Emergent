@@ -32,7 +32,7 @@ from watermark import apply_watermark  # noqa: E402
 from image_ownership import color_histogram, color_histogram_distance, embed_ownership_metadata, normalized_pixel_fingerprint, ownership_fingerprint, perceptual_distance, perceptual_fingerprint, perceptual_fingerprint_variants, phash_fingerprint, phash_fingerprint_variants, salvage_truncated_image  # noqa: E402
 from seed_data import build_seed_docs  # noqa: E402
 from commerce_feed import REQUIRED_FIELDS as COMMERCE_FEED_FIELDS, build_feed, build_openai_feed  # noqa: E402
-from catalogue_search import catalogue_search_filter, resolve_catalogue_query  # noqa: E402
+from catalogue_search import catalogue_search_filter, equivalent_sku_pattern, resolve_catalogue_query  # noqa: E402
 from product_upload_sop import SCHEMAS as PRODUCT_SOP_SCHEMAS, SOP_VERSION, SKU_PREFIX, apply_identity_authority, apply_owner_facts, apply_reference_family, apply_reference_model, automatic_catalogue_model, blocking_identity_notes, catalogue_manifest_row, conversation_facts, extract_catalogue_references, facts_as_notes, find_similar_product, normalize_ai_record, normalize_catalogue_matches, normalize_product_name, owner_facts, product_sop_registry, reference_category_for_notes, shared_reference_category, shared_reference_model, sop_prompt, validate_record  # noqa: E402
 from product_ai import configure_product_chat, product_ai_settings  # noqa: E402
 from media_library import MEDIA_USAGE_TYPES, asset_id_for_url, build_media_library_report, canonical_media_url, collect_references, inspect_media_bytes, public_url_for_file  # noqa: E402
@@ -965,6 +965,7 @@ async def list_products(
     if resolved_query and sort == "newest":
         escaped = re.escape(resolved_query)
         exact = rf"^{escaped}$"
+        exact_sku = equivalent_sku_pattern(resolved_query) or exact
         prefix = rf"^{escaped}"
         token = rf"\b{escaped}\b"
         # Default search order is relevance-first: exact SKU/name, then a
@@ -975,7 +976,7 @@ async def list_products(
                 "_catalogue_search_rank": {
                     "$switch": {
                         "branches": [
-                            {"case": {"$regexMatch": {"input": {"$ifNull": ["$sku", ""]}, "regex": exact, "options": "i"}}, "then": 0},
+                            {"case": {"$regexMatch": {"input": {"$ifNull": ["$sku", ""]}, "regex": exact_sku, "options": "i"}}, "then": 0},
                             {"case": {"$regexMatch": {"input": {"$ifNull": ["$name", ""]}, "regex": exact, "options": "i"}}, "then": 1},
                             {"case": {"$regexMatch": {"input": {"$ifNull": ["$name", ""]}, "regex": prefix, "options": "i"}}, "then": 2},
                             {"case": {"$regexMatch": {"input": {"$ifNull": ["$name", ""]}, "regex": token, "options": "i"}}, "then": 3},
